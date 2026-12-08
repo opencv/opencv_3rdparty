@@ -4,6 +4,7 @@ rm -rf ../sources
 mkdir -p ../sources
 mkdir -p ../sources/opencv
 mkdir -p ../sources/build/ffmpeg
+mkdir -p ../sources/build/ffmpeg9
 mkdir -p ../sources/build/libvpx
 mkdir -p ../sources/build/openh264
 mkdir -p ../sources/build/aom
@@ -20,6 +21,10 @@ git archive --format=tar HEAD modules/videoio/src/*ffmpeg*.hpp LICENSE | xz -c -
 (
 cd ../build/ffmpeg
 git archive --format=tar HEAD | xz -c - > ../../sources/build/ffmpeg/ffmpeg-src-$(git describe --tags).${ARCHIVE_TYPE}
+)
+(
+cd ../build/ffmpeg9
+git archive --format=tar HEAD | xz -c - > ../../sources/build/ffmpeg9/ffmpeg-src-$(git describe --tags).${ARCHIVE_TYPE}
 )
 (
 # We use headers for public API only

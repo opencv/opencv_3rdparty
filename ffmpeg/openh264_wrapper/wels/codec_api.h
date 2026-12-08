@@ -105,7 +105,10 @@ static void _initLibrary(void)
 {
     static const char* defaultLibraryName =
 #ifdef _WIN32
-#if defined _M_X64 || defined __x86_64__
+// ARM64EC is x64-ABI: it defines _M_X64, not _M_ARM64, and keeps the win64 name.
+#if defined _M_ARM64 || defined __aarch64__
+        "openh264-2.5.0-win-arm64.dll"
+#elif defined _M_X64 || defined __x86_64__
         "openh264-2.5.0-win64.dll"
 #else
         "openh264-2.5.0-win32.dll"
