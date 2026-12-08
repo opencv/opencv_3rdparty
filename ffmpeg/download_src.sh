@@ -22,6 +22,8 @@ mkdir -p ../build
 cd ../build
 # https://github.com/FFmpeg/FFmpeg/tags
 update ffmpeg git://source.ffmpeg.org/ffmpeg.git n7.1
+# Windows ARM64 only; x86/x64 stay on n7.1
+update ffmpeg9 git://source.ffmpeg.org/ffmpeg.git n9.1
 # https://github.com/cisco/openh264/releases
 update openh264 https://github.com/cisco/openh264.git v2.5.0
 # https://chromium.googlesource.com/webm/libvpx.git
