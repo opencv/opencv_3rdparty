@@ -44,6 +44,7 @@ echo "### Commit ffmpeg wrapper binaries to branch ${TARGET_BRANCH}..."
   ls -l ffmpeg/*.dll
   git add ffmpeg/opencv_videoio_ffmpeg.dll
   git add ffmpeg/opencv_videoio_ffmpeg_64.dll
+  git add ffmpeg/opencv_videoio_ffmpeg_arm64.dll
   git checkout -B ${TARGET_BRANCH}
   git commit -m "Update ffmpeg binaries (${DATE}-${OPENCV_HASH})"
 )
@@ -64,6 +65,7 @@ echo "2) Create pull request to OpenCV repository:"
 echo "   with updated hashes in <opencv>/3rdparty/ffmpeg/ffmpeg.cmake:"
 HASH_BIN32=($(md5sum ffmpeg/opencv_videoio_ffmpeg.dll))
 HASH_BIN64=($(md5sum ffmpeg/opencv_videoio_ffmpeg_64.dll))
+HASH_BIN64_ARM=($(md5sum ffmpeg/opencv_videoio_ffmpeg_arm64.dll))
 HASH_CMAKE=($(md5sum ffmpeg/ffmpeg_version.cmake))
 echo ""
 echo "# Binaries branch name: ${TARGET_BRANCH}"
@@ -71,6 +73,7 @@ echo "# Binaries were created for OpenCV: ${OPENCV_HASH}"
 echo "ocv_update(FFMPEG_BINARIES_COMMIT \"${HASH}\")"
 echo "ocv_update(FFMPEG_FILE_HASH_BIN32 \"${HASH_BIN32}\")"
 echo "ocv_update(FFMPEG_FILE_HASH_BIN64 \"${HASH_BIN64}\")"
+echo "ocv_update(FFMPEG_FILE_HASH_BIN64_ARM \"${HASH_BIN64_ARM}\")"
 echo "ocv_update(FFMPEG_FILE_HASH_CMAKE \"${HASH_CMAKE}\")"
 echo ""
 
