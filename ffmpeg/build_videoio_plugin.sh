@@ -27,8 +27,11 @@ OPENCV_CMAKE_ARGS=(
   -DOPENCV_CORE_EXCLUDE_C_API=1
 )
 
+# -Bsymbolic is an ELF concept with no meaning on PE: GNU ld ignores it, LLD rejects it.
+OPENCV_PLUGIN_LINKER_FLAGS="-static -lbcrypt -static-libgcc -static-libstdc++ -Wl,--gc-sections"
+OPENCV_PLUGIN_LINKER_FLAGS_GNU="${OPENCV_PLUGIN_LINKER_FLAGS} -Wl,-Bsymbolic"
+
 OPENCV_PLUGIN_CMAKE_ARGS=(
-  "-DCMAKE_MODULE_LINKER_FLAGS=-static -lbcrypt -static-libgcc -static-libstdc++ -Wl,--gc-sections -Wl,-Bsymbolic"
   -DCMAKE_BUILD_TYPE=Release
   -DOPENCV_PLUGIN_MODULE_PREFIX=
   -DOPENCV_FFMPEG_SKIP_DOWNLOAD=ON
@@ -72,10 +75,56 @@ build_plugin_64()
   cmake -GNinja \
       -DCMAKE_TOOLCHAIN_FILE=$CURRENT_DIR/mingw-toolchain-x86_64.cmake \
       -DOpenCV_DIR=${BUILD_DIR}/opencv_x86_64 \
-      "${OPENCV_PLUGIN_CMAKE_ARGS[@]}"
+      "${OPENCV_PLUGIN_CMAKE_ARGS[@]}" "-DCMAKE_MODULE_LINKER_FLAGS=${OPENCV_PLUGIN_LINKER_FLAGS_GNU}"
   ninja -v
   ninja install/strip
   strings ./opencv_videoio_ffmpeg_64.dll | grep '/src/' | grep opencv | uniq
+  popd
+)
+}
+
+build_opencv_arm64()
+{
+(
+  [[ -n "${CLEAN_BUILD_DIR}" ]] && {
+    rm -rf ${BUILD_DIR}/opencv_arm64
+  }
+  mkdir -p ${BUILD_DIR}/opencv_arm64
+  pushd ${BUILD_DIR}/opencv_arm64
+  rm -rf CMake* || true
+  set -e
+  set -x
+  cmake -GNinja \
+      -DCMAKE_TOOLCHAIN_FILE=$CURRENT_DIR/llvm-toolchain-arm64.cmake \
+      "${OPENCV_CMAKE_ARGS[@]}" \
+      /build/opencv
+  ninja opencv_modules -j${CPU_COUNT}
+  popd
+)
+}
+
+build_plugin_arm64()
+{
+(
+  rm -rf ${BUILD_DIR}/opencv_ffmpeg_plugin_arm64
+  mkdir -p ${BUILD_DIR}/opencv_ffmpeg_plugin_arm64
+  pushd ${BUILD_DIR}/opencv_ffmpeg_plugin_arm64
+
+  set -e
+  set -x
+  PKG_CONFIG_PATH=${BUILD_DIR}/ffmpeg_arm64/install/lib/pkgconfig \
+  RCFLAGS=-DFFMPEG_INTERNAL_NAME=opencv_videoio_ffmpeg_arm64 \
+  cmake -GNinja \
+      -DCMAKE_TOOLCHAIN_FILE=$CURRENT_DIR/llvm-toolchain-arm64.cmake \
+      -DOpenCV_DIR=${BUILD_DIR}/opencv_arm64 \
+      -DOPENCV_PLUGIN_SUFFIX=_arm64 \
+      "${OPENCV_PLUGIN_CMAKE_ARGS[@]}" "-DCMAKE_MODULE_LINKER_FLAGS=${OPENCV_PLUGIN_LINKER_FLAGS}"
+  ninja -v
+  ninja install/strip
+  strings ./opencv_videoio_ffmpeg_arm64.dll | grep '/src/' | grep opencv | uniq
+  # The plugin links FFmpeg and the compiler runtime statically: nothing but Windows
+  # system DLLs should appear here.
+  aarch64-w64-mingw32-objdump -p ./opencv_videoio_ffmpeg_arm64.dll | grep 'DLL Name:' | sort -u
   popd
 )
 }
@@ -114,7 +163,7 @@ build_plugin_32()
   cmake -GNinja \
       -DCMAKE_TOOLCHAIN_FILE=$CURRENT_DIR/mingw-toolchain-i686.cmake \
       -DOpenCV_DIR=${BUILD_DIR}/opencv_x86 \
-      "${OPENCV_PLUGIN_CMAKE_ARGS[@]}"
+      "${OPENCV_PLUGIN_CMAKE_ARGS[@]}" "-DCMAKE_MODULE_LINKER_FLAGS=${OPENCV_PLUGIN_LINKER_FLAGS_GNU}"
   ninja -v
   ninja install/strip
   strings ./opencv_videoio_ffmpeg.dll | grep '/src/' | grep opencv | uniq
@@ -122,7 +171,7 @@ build_plugin_32()
 )
 }
 
-DEFAULT_TASKS=${1:-build_opencv_64 build_plugin_64 build_opencv_32 build_plugin_32}
+DEFAULT_TASKS=${1:-build_opencv_64 build_plugin_64 build_opencv_32 build_plugin_32 build_opencv_arm64 build_plugin_arm64}
 for t in $DEFAULT_TASKS $@; do
   echo "Task: $t"
   $t
